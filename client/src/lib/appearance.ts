@@ -7,7 +7,20 @@ import type * as Y from 'yjs';
 import { styleSystemBars } from './native';
 import { t } from './i18n';
 
-export type ThemeId = 'dark' | 'black' | 'midnight' | 'forest' | 'light' | 'sepia' | 'lavender' | 'studio' | 'glass';
+export type ThemeId =
+  | 'dark'
+  | 'black'
+  | 'midnight'
+  | 'forest'
+  | 'light'
+  | 'sepia'
+  | 'lavender'
+  | 'studio'
+  | 'studio-dark'
+  | 'glass'
+  | 'glass-night'
+  | 'glass-ice'
+  | 'glass-aurora';
 
 type Palette = {
   base: 'dark' | 'light';
@@ -108,6 +121,25 @@ export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
     },
   },
   {
+    id: 'studio-dark',
+    label: t('Studio sombre'),
+    palette: {
+      base: 'dark', bg: '#0f0f13', sidebar: '#15151b', elevated: '#1b1a21', hover: '#24232c', active: '#2d2b36', border: '#25242d',
+      borderStrong: '#35333f', text: '#d9d6e2', strong: '#ffffff', muted: '#8f8b9c', faint: '#56535f', input: '#141419',
+      look: {
+        id: 'studio',
+        vars: {
+          'rail-bg': '#201e29',
+          'rail-text': '#9e99ab',
+          'rail-hover': '#2d2b37',
+          'rail-active': '#d9d3fb',
+          'rail-active-text': '#15131b',
+          'card-shadow': '0 10px 30px rgba(0, 0, 0, 0.35)', // i18n-ignore
+        },
+      },
+    },
+  },
+  {
     id: 'glass',
     label: t('Verre'),
     palette: {
@@ -125,6 +157,69 @@ export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
           'glass-active': '#ffffff',
           'glass-blur': '28px',
           'card-shadow': '0 12px 36px rgba(60, 40, 20, 0.16)', // i18n-ignore
+        },
+      },
+    },
+  },
+  {
+    id: 'glass-night',
+    label: t('Verre nuit'),
+    palette: {
+      base: 'dark', bg: '#12121c', sidebar: '#171726', elevated: '#1d1c2b', hover: '#262538', active: '#302f45', border: '#2c2b40',
+      borderStrong: '#3b3a52', text: '#dcdbeb', strong: '#ffffff', muted: '#9796b0', faint: '#5b5a72', input: '#161523',
+      look: {
+        id: 'glass',
+        vars: {
+          'glass-backdrop':
+            'radial-gradient(circle at 20% 25%, #5b3fd1 0%, transparent 40%), radial-gradient(circle at 82% 18%, #1f6fb2 0%, transparent 42%), radial-gradient(circle at 65% 85%, #b0328f 0%, transparent 45%), linear-gradient(160deg, #0b0b1a 0%, #151033 55%, #0a0a14 100%)', // i18n-ignore
+          'glass-panel': 'rgba(22, 20, 40, 0.34)', // i18n-ignore
+          'glass-card': 'rgba(44, 40, 76, 0.42)', // i18n-ignore
+          'glass-edge': 'rgba(255, 255, 255, 0.12)', // i18n-ignore
+          'glass-active': 'rgba(255, 255, 255, 0.18)', // i18n-ignore
+          'glass-blur': '30px',
+          'card-shadow': '0 12px 36px rgba(0, 0, 0, 0.35)', // i18n-ignore
+        },
+      },
+    },
+  },
+  {
+    id: 'glass-ice',
+    label: t('Verre glacier'),
+    palette: {
+      base: 'light', bg: '#e3edf3', sidebar: '#eaf2f6', elevated: '#f8fbfd', hover: '#dfe9f0', active: '#d3e0e9', border: '#d0dde6',
+      borderStrong: '#b9cad6', text: '#23303a', strong: '#0e171e', muted: '#5e6f7c', faint: '#9aabb7', input: '#f8fbfd',
+      look: {
+        id: 'glass',
+        vars: {
+          'glass-backdrop':
+            'radial-gradient(circle at 18% 20%, #ffffff 0%, transparent 40%), radial-gradient(circle at 85% 15%, #9fd8e8 0%, transparent 42%), radial-gradient(circle at 70% 85%, #6aa6c9 0%, transparent 50%), linear-gradient(160deg, #e6f3f8 0%, #a9cfe0 55%, #5c8fae 100%)', // i18n-ignore
+          'glass-panel': 'rgba(250, 253, 255, 0.24)', // i18n-ignore
+          'glass-card': 'rgba(250, 253, 255, 0.48)', // i18n-ignore
+          'glass-edge': 'rgba(255, 255, 255, 0.55)', // i18n-ignore
+          'glass-active': '#ffffff', // i18n-ignore
+          'glass-blur': '30px',
+          'card-shadow': '0 12px 36px rgba(20, 50, 80, 0.16)', // i18n-ignore
+        },
+      },
+    },
+  },
+  {
+    id: 'glass-aurora',
+    label: t('Verre aurore'),
+    palette: {
+      base: 'light', bg: '#eee2ee', sidebar: '#f3e9f3', elevated: '#fcf8fc', hover: '#eadeea', active: '#e0d1e2', border: '#ddcfe0',
+      borderStrong: '#c9b8cd', text: '#33263a', strong: '#1a1020', muted: '#76627c', faint: '#ad9bb2', input: '#fcf8fc',
+      look: {
+        id: 'glass',
+        vars: {
+          'glass-backdrop':
+            'radial-gradient(circle at 15% 20%, #ffe1ec 0%, transparent 42%), radial-gradient(circle at 82% 18%, #c7b5ff 0%, transparent 40%), radial-gradient(circle at 70% 88%, #f08fb8 0%, transparent 50%), linear-gradient(150deg, #fbe3d9 0%, #dcb6e8 50%, #8e6fd1 100%)', // i18n-ignore
+          'glass-panel': 'rgba(255, 250, 253, 0.24)', // i18n-ignore
+          'glass-card': 'rgba(255, 250, 253, 0.46)', // i18n-ignore
+          'glass-edge': 'rgba(255, 255, 255, 0.5)', // i18n-ignore
+          'glass-active': '#ffffff', // i18n-ignore
+          'glass-blur': '30px',
+          'card-shadow': '0 12px 36px rgba(80, 40, 90, 0.16)', // i18n-ignore
         },
       },
     },
