@@ -3,10 +3,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { describeWeather, getForecast, searchPlaces, type Forecast, type Place } from '../../lib/weather';
 import { Icon } from '../../icons/Icon';
 import { num, type SettingsProps, type WidgetProps } from '../types';
+import { useCountUp } from '../../lib/hooks';
 import { t, locale } from '../../lib/i18n';
 
 const round = (n: number) => `${Math.round(n)}°`;
 const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: 'short' });
+
+/** Température qui défile jusqu'à sa valeur. */
+function Temp({ value }: { value: number }) {
+  return <>{round(useCountUp(value))}</>;
+}
 
 function placeOf(v: unknown): Place | null {
   const p = v as Place | null;
@@ -60,7 +66,9 @@ export function WeatherWidget({ widget, openSettings, editing }: WidgetProps) {
       <div className="w-weather-now">
         <Icon name={now.icon} size={44} className="w-weather-icon" />
         <div>
-          <div className="w-weather-temp">{round(forecast.current.temp)}</div>
+          <div className="w-weather-temp">
+            <Temp value={forecast.current.temp} />
+          </div>
           <div className="w-weather-label">{now.label}</div>
         </div>
         <div className="w-weather-place">

@@ -1,7 +1,8 @@
 // Navigation entre les sections de l'application : barre verticale à gauche sur ordinateur, barre d'onglets en bas sur
 // téléphone (les sections qui n'y tiennent pas sont dans « Plus »). Les sections sont réunies par usage (Organisation,
 // Maison, Outils) ; ordre à l'intérieur d'un groupe et sections masquées : réglages d'apparence.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { SectionId } from '../lib/appearance';
 import type { ConnStatus } from '../lib/yjs';
 import { promptInstall, useInstallState } from '../lib/pwa';
@@ -147,6 +148,36 @@ type Props = {
   onCustomize: () => void;
 };
 
+/** Pastille posée sous la section ouverte, qui glisse d'une section à l'autre (barre de gauche, barre du téléphone). */
+function useNavPill(key: string) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number; moving: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const place = () => {
+      const el = box.querySelector<HTMLElement>('.nb-nav-item--active');
+      // Pas de glissement à la première pose : la pastille apparaît directement à sa place.
+      setPill((p) => (el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, moving: p !== null } : null));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [key]);
+  const node = pill ? (
+    <span
+      className={`nb-nav-pill${pill.moving ? ' nb-nav-pill--moving' : ''}`}
+      style={{ transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h }}
+      aria-hidden="true"
+    />
+  ) : null;
+  const setRef = (el: HTMLElement | null) => {
+    ref.current = el;
+  };
+  return { setRef, node };
+}
+
 export function AppNav({ active, sections, hidden, status, mobile, onNavigate, onSearch, onSettings, onCustomize }: Props) {
   const settings = useSettings();
   const install = useInstallState();
@@ -156,6 +187,21 @@ export function AppNav({ active, sections, hidden, status, mobile, onNavigate, o
   const groups = groupSections(sections, hidden);
   const visible = groups.flatMap((g) => g.ids);
   const collapsed = !mobile && settings.navCollapsed;
+  const pill = useNavPill(`${active}|${collapsed}|${mobile}|${moreOpen}|${visible.join()}`);
+  // Barre repliée : nom de la section dans une bulle, à droite de l'icône survolée.
+  const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  const tipProps = (label: string) =>
+    collapsed
+      ? {
+          'aria-label': label,
+          onMouseEnter: (e: MouseEvent<HTMLElement>) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setTip({ label, x: r.right, y: r.top + r.height / 2 });
+          },
+          onMouseLeave: () => setTip(null),
+        }
+      : {};
+  useEffect(() => setTip(null), [active, collapsed]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -176,7 +222,8 @@ export function AppNav({ active, sections, hidden, status, mobile, onNavigate, o
           onNavigate(id);
         }}
         aria-current={active === id ? 'page' : undefined}
-        title={collapsed ? s.label : s.hint}
+        title={collapsed ? undefined : s.hint}
+        {...tipProps(s.label)}
       >
         <Icon name={s.icon} size={mobile ? 22 : 19} />
         <span className="nb-nav-label">{label}</span>
@@ -192,7 +239,8 @@ export function AppNav({ active, sections, hidden, status, mobile, onNavigate, o
     const moreGroups = groups.map((g) => ({ ...g, ids: g.ids.filter((id) => more.includes(id)) })).filter((g) => g.ids.length);
     return (
       <>
-        <nav className="nb-tabbar" aria-label={t('Sections')}>
+        <nav className="nb-tabbar" aria-label={t('Sections')} ref={pill.setRef}>
+          {pill.node}
           {tabs.map((id) => item(id, '', SECTIONS[id].short))}
           <button type="button" className={`nb-nav-item${moreActive || moreOpen ? ' nb-nav-item--active' : ''}`} onClick={() => setMoreOpen((v) => !v)}>
             <Icon name="dots" size={22} />
@@ -251,12 +299,13 @@ export function AppNav({ active, sections, hidden, status, mobile, onNavigate, o
           <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={16} />
         </button>
       </div>
-      <button type="button" className="nb-nav-item nb-rail-search" onClick={onSearch} title={t('Rechercher (Ctrl+K)')}>
+      <button type="button" className="nb-nav-item nb-rail-search" onClick={onSearch} title={collapsed ? undefined : t('Rechercher (Ctrl+K)')} {...tipProps(t('Rechercher'))}>
         <Icon name="search" size={18} />
         <span className="nb-nav-label">{t('Rechercher')}</span>
         <kbd className="nb-nav-kbd">{t('Ctrl K')}</kbd>
       </button>
-      <div className="nb-rail-sections">
+      <div className="nb-rail-sections" ref={pill.setRef}>
+        {pill.node}
         {groups.map((g) => (
           <div key={g.id} className="nb-nav-group" role="group" aria-label={g.label || undefined}>
             {g.label ? <div className="nb-nav-group-label">{g.label}</div> : null}
@@ -270,21 +319,30 @@ export function AppNav({ active, sections, hidden, status, mobile, onNavigate, o
             type="button"
             className="nb-nav-item"
             onClick={() => void promptInstall()}
-            title={collapsed ? t('Installer l’application') : undefined}
+            {...tipProps(t('Installer l’application'))}
           >
             <Icon name="download" size={18} />
             <span className="nb-nav-label">{t('Installer l’application')}</span>
           </button>
         ) : null}
-        <button type="button" className="nb-nav-item" onClick={onCustomize} title={collapsed ? t('Personnaliser') : undefined}>
+        <button type="button" className="nb-nav-item" onClick={onCustomize} {...tipProps(t('Personnaliser'))}>
           <Icon name="palette" size={18} />
           <span className="nb-nav-label">{t('Personnaliser')}</span>
         </button>
-        <button type="button" className="nb-nav-item" onClick={onSettings} title={collapsed ? t('Réglages') : undefined}>
+        <button type="button" className="nb-nav-item" onClick={onSettings} {...tipProps(t('Réglages'))}>
           <Icon name="settings" size={18} />
           <span className="nb-nav-label">{t('Réglages')}</span>
         </button>
       </div>
+      {tip
+        ? // Hors de la barre : elle peut couper ce qui dépasse (défilement, flou du thème Verre).
+          createPortal(
+            <div className="nb-nav-tip" style={{ left: tip.x + 12, top: tip.y }} role="presentation">
+              {tip.label}
+            </div>,
+            document.body,
+          )
+        : null}
     </nav>
   );
 }

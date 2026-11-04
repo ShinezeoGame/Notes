@@ -31,6 +31,8 @@
   --warning: #cb912f;
   --radius: 6px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border);
+  /* Carte soulevée au survol. */
+  --lift-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   color-scheme: dark;
   /* Place prise par la barre d'état et les boutons du téléphone (application Android plein écran, iPhone) :
@@ -2115,7 +2117,8 @@ span.pr-row { cursor: default; }
 :root[data-look='studio'] .nb-rail .nb-nav-item, :root[data-look='studio'] .nb-rail-collapse { color: var(--rail-text); border-radius: 999px; }
 :root[data-look='studio'] .nb-rail .nb-nav-item:hover, :root[data-look='studio'] .nb-rail-collapse:hover { background: var(--rail-hover); color: var(--rail-active); }
 :root[data-look='studio'] .nb-rail .nb-nav-item--active,
-:root[data-look='studio'] .nb-rail .nb-nav-item--active:hover { background: var(--rail-active); color: var(--rail-active-text); }
+:root[data-look='studio'] .nb-rail .nb-nav-item--active:hover { background: transparent; color: var(--rail-active-text); }
+:root[data-look='studio'] .nb-nav-pill { display: block; border-radius: 999px; background: var(--rail-active); }
 :root[data-look='studio'] .nb-rail .nb-nav-item--active .nb-svg-icon { color: var(--rail-active-text); }
 :root[data-look='studio'] .nb-rail .nb-nav-kbd { color: var(--rail-text); border-color: var(--rail-hover); }
 :root[data-look='studio'] .nb-rail--collapsed .nb-nav-item { width: 42px; height: 42px; margin: 0 auto; padding: 0; }
@@ -2124,8 +2127,8 @@ span.pr-row { cursor: default; }
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 :root[data-look='studio'] .nb-tabbar .nb-nav-item { color: var(--rail-text); }
-:root[data-look='studio'] .nb-tabbar .nb-nav-item--active { color: var(--rail-active); }
-:root[data-look='studio'] .nb-tabbar .nb-nav-item--active .nb-svg-icon { color: var(--rail-active); }
+:root[data-look='studio'] .nb-tabbar .nb-nav-item--active,
+:root[data-look='studio'] .nb-tabbar .nb-nav-item--active .nb-svg-icon { color: var(--rail-active-text); }
 :root[data-look='studio'] .dash-widget:not(.dash-widget--bare):not(.dash-widget--tinted),
 :root[data-look='studio'] :is(.sh-card, .hl-card, .pp-card, .cam-tile, .nb-card, .nb-intro, .pr-list) {
   border-color: transparent; box-shadow: var(--card-shadow);
@@ -2134,12 +2137,6 @@ span.pr-row { cursor: default; }
 :root[data-look='studio'] .nb-btn { border-radius: 999px; padding-inline: 14px; }
 :root[data-look='studio'] .nb-btn--primary { background: var(--text-strong); border-color: var(--text-strong); color: var(--bg-elevated); }
 :root[data-look='studio'] .nb-btn--primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg-elevated); }
-@keyframes studio-in {
-  from { opacity: 0; filter: blur(10px); transform: translateY(8px); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-look='studio'] .nb-content > * { animation: studio-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-}
 
 /* ---------- Thème « Verre » ---------- */
 /* Panneaux de verre dépoli posés sur un fond : le fond d'écran choisi, sinon celui du thème (lumière chaude d'un intérieur).
@@ -2150,15 +2147,23 @@ span.pr-row { cursor: default; }
 :root[data-look='glass'] .nb-app:not(.nb-app--mobile) .nb-main {
   margin: 12px; border-radius: 28px; overflow: hidden; border: 1px solid var(--glass-edge); box-shadow: var(--card-shadow);
 }
-:root[data-look='glass'] .nb-main, :root[data-look='glass'] .nb-app .nb-rail, :root[data-look='glass'] .nb-app .nb-tabbar {
+:root[data-look='glass'] .nb-app .nb-rail, :root[data-look='glass'] .nb-app .nb-tabbar {
   background: var(--glass-panel); backdrop-filter: blur(var(--glass-blur)) saturate(1.35); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+}
+/* Page et liste des pages : verre sur un calque dessous. Un flou posé sur elles servirait de repère aux menus en position
+   fixe qu'elles contiennent (menus contextuels), qui s'afficheraient décalés. */
+:root[data-look='glass'] .nb-app .nb-main, :root[data-look='glass'] .nb-app .nb-pages { position: relative; isolation: isolate; background: transparent; }
+:root[data-look='glass'] .nb-app .nb-main::before, :root[data-look='glass'] .nb-app .nb-pages::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--glass-panel);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
 }
 :root[data-look='glass'] .nb-app .nb-rail { margin: 12px 0 12px 12px; padding: 14px 10px; border: 1px solid var(--glass-edge); border-radius: 28px; box-shadow: var(--card-shadow); }
 :root[data-look='glass'] .nb-rail--collapsed { width: 66px; }
 :root[data-look='glass'] .nb-rail .nb-nav-item, :root[data-look='glass'] .nb-rail-collapse { color: var(--text); border-radius: 999px; }
 :root[data-look='glass'] .nb-rail .nb-nav-item:hover { background: var(--glass-card); color: var(--text-strong); }
 :root[data-look='glass'] .nb-rail .nb-nav-item--active, :root[data-look='glass'] .nb-rail .nb-nav-item--active:hover,
-:root[data-look='glass'] .nb-tabbar .nb-nav-item--active { background: var(--glass-active); color: var(--text-strong); box-shadow: var(--card-shadow); }
+:root[data-look='glass'] .nb-tabbar .nb-nav-item--active { background: transparent; color: var(--text-strong); }
+:root[data-look='glass'] .nb-nav-pill { display: block; border-radius: 999px; background: var(--glass-active); box-shadow: var(--card-shadow); }
 :root[data-look='glass'] .nb-nav-item--active .nb-svg-icon { color: var(--text-strong); }
 :root[data-look='glass'] .nb-rail--collapsed .nb-nav-item { width: 42px; height: 42px; margin: 0 auto; padding: 0; }
 :root[data-look='glass'] .nb-rail--collapsed .nb-nav-group-label { background: var(--glass-edge); }
@@ -2172,7 +2177,6 @@ span.pr-row { cursor: default; }
 }
 :root[data-look='glass'] .nb-app:not(.nb-app--mobile) .nb-pages {
   margin: 12px 0 12px 12px; border: 1px solid var(--glass-edge); border-radius: 24px; overflow: hidden; box-shadow: var(--card-shadow);
-  background: var(--glass-panel); backdrop-filter: blur(var(--glass-blur)) saturate(1.35); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
 }
 :root[data-look='glass'] .dash-widget:not(.dash-widget--bare):not(.dash-widget--tinted),
 :root[data-look='glass'] :is(.sh-card, .hl-card, .pp-card, .cam-tile, .nb-card, .nb-intro, .pr-list) {
@@ -2182,6 +2186,63 @@ span.pr-row { cursor: default; }
 :root[data-look='glass'] .nb-btn { border-radius: 999px; padding-inline: 14px; background: var(--glass-card); border-color: var(--glass-edge); }
 :root[data-look='glass'] .nb-btn--primary { background: var(--text-strong); border-color: var(--text-strong); color: var(--bg-elevated); }
 :root[data-look='glass'] .nb-btn--primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg-elevated); }
+
+/* ---------- Animations ---------- */
+/* Section ouverte : une pastille glisse de l'une à l'autre. Barre repliée : nom de la section dans une bulle. Pages :
+   les cartes et les widgets arrivent l'un après l'autre en sortant d'un flou ; au survol (souris), ils se soulèvent.
+   Thèmes Studio et Verre : la barre flottante se déroule à l'ouverture. Rien de tout cela si l'appareil demande moins
+   d'animations. */
+.nb-rail-sections, .nb-tabbar { position: relative; }
+.nb-rail-sections .nb-nav-item, .nb-tabbar .nb-nav-item { position: relative; }
+.nb-nav-pill { position: absolute; left: 0; top: 0; border-radius: 8px; background: var(--accent-soft); pointer-events: none; }
+.nb-tabbar .nb-nav-pill { display: none; }
+.nb-rail-sections .nb-nav-item--active, .nb-rail-sections .nb-nav-item--active:hover { background: transparent; }
+.nb-nav-tip {
+  position: fixed; z-index: 1200; transform: translateY(-50%); padding: 5px 10px; border-radius: 8px; background: var(--text-strong); color: var(--bg);
+  font-size: calc(12.5px * var(--ui-scale)); font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: var(--lift-shadow);
+}
+.nb-nav-tip::before {
+  content: ''; position: absolute; left: -4px; top: 50%; width: 9px; height: 9px; border-radius: 2px; background: inherit; transform: translateY(-50%) rotate(45deg);
+}
+@keyframes nb-page-in { from { opacity: 0; } }
+@keyframes nb-card-in { from { opacity: 0; transform: translateY(16px) scale(0.98); filter: blur(10px); } }
+@keyframes nb-card-in-light { from { opacity: 0; transform: translateY(12px); } }
+@keyframes nb-tip-in { from { opacity: 0; transform: translate(-6px, -50%); } }
+@keyframes nb-rail-in {
+  from { clip-path: inset(0 0 calc(100% - 64px) 0 round 28px); }
+  to { clip-path: inset(-80px -80px -80px -80px round 28px); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-look='glass'] .nb-content > * { animation: studio-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .nb-nav-pill--moving { transition: transform 0.38s cubic-bezier(0.3, 0.8, 0.25, 1), width 0.38s, height 0.38s; }
+  .nb-nav-tip { animation: nb-tip-in 0.16s ease-out; }
+  .nb-content > * { animation: nb-page-in 0.3s ease-out backwards; }
+  .dash-item:not(.dash-item--fresh) > .dash-widget, :is(.sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket) {
+    animation: nb-card-in 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) backwards; animation-delay: calc(80ms + var(--i, 0) * 70ms);
+  }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(2) { --i: 1; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(3) { --i: 2; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(4) { --i: 3; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(5) { --i: 4; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(6) { --i: 5; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(7) { --i: 6; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(8) { --i: 7; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(9) { --i: 8; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(10) { --i: 9; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(11) { --i: 10; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(12) { --i: 11; }
+  :is(.dash-item, .sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket):nth-child(n + 13) { --i: 12; }
+  :root[data-look] .nb-app:not(.nb-app--mobile) .nb-rail { animation: nb-rail-in 0.75s cubic-bezier(0.3, 0.8, 0.2, 1) backwards; }
+  :root[data-look] .nb-app:not(.nb-app--mobile) .nb-rail > * { animation: nb-page-in 0.4s 0.35s ease-out backwards; }
+  .nb-btn { transition: transform 0.12s ease, background-color 0.15s, border-color 0.15s, color 0.15s; }
+  .nb-btn:active:not(:disabled) { transform: scale(0.97); }
+}
+/* Téléphone : sans le flou, plus lourd à calculer. */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  .dash-item:not(.dash-item--fresh) > .dash-widget, :is(.sh-card, .hl-card, .pp-card, .md-card, .cam-tile, .pr-bucket) { animation-name: nb-card-in-light; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .dash-widget, .sh-card, .hl-card, .pp-card { transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s, border-color 0.15s; }
+  .dash-page:not(.dash-page--editing) .dash-widget:not(.dash-widget--bare):hover, :is(.sh-card, .hl-card, .pp-card):hover {
+    transform: translateY(-3px); box-shadow: var(--lift-shadow);
+  }
 }

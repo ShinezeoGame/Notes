@@ -432,6 +432,7 @@ export function applyAppearance(a: Appearance) {
     '--widget-radius': `${a.radius}px`,
     '--widget-gap': `${a.gap}px`,
     '--ui-scale': String(a.textScale / 100),
+    '--lift-shadow': p.base === 'dark' ? '0 14px 34px rgba(0, 0, 0, 0.45)' : '0 14px 34px rgba(40, 30, 60, 0.14)', // i18n-ignore
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   // Style du thème : variables du thème précédent retirées, celles du nouveau posées.

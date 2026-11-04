@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import type { Auth } from './api';
 import { acquireDoc, releaseDoc, type DocHandle } from './yjs';
@@ -92,4 +92,34 @@ export function useMediaQuery(query: string): boolean {
     return () => mq.removeEventListener('change', handler);
   }, [query]);
   return matches;
+}
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Nombre qui défile jusqu'à sa valeur : depuis 0 au premier affichage, puis d'une valeur à l'autre. Tout de suite à sa
+ * valeur si l'appareil demande moins d'animations.
+ */
+export function useCountUp(value: number, duration = 1200): number {
+  const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
+  const current = useRef(shown);
+  useEffect(() => {
+    if (reducedMotion() || !Number.isFinite(value)) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const from = current.current;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      current.current = from + (value - from) * (1 - (1 - p) ** 3);
+      setShown(current.current);
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+  return shown;
 }
