@@ -2140,3 +2140,48 @@ span.pr-row { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-look='studio'] .nb-content > * { animation: studio-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 }
+
+/* ---------- Thème « Verre » ---------- */
+/* Panneaux de verre dépoli posés sur un fond : le fond d'écran choisi, sinon celui du thème (lumière chaude d'un intérieur).
+   La page est une grande fenêtre de verre ; barre des sections et barre du téléphone flottent à côté ; cartes et widgets
+   sont des plaques de verre plus claires. Couleurs : palette « glass » (lib/appearance.ts). */
+:root[data-look='glass'] body { background: var(--glass-backdrop); background-attachment: fixed; }
+:root[data-look='glass'] .nb-wallpaper { background: var(--glass-backdrop); }
+:root[data-look='glass'] .nb-app:not(.nb-app--mobile) .nb-main {
+  margin: 12px; border-radius: 28px; overflow: hidden; border: 1px solid var(--glass-edge); box-shadow: var(--card-shadow);
+}
+:root[data-look='glass'] .nb-main, :root[data-look='glass'] .nb-app .nb-rail, :root[data-look='glass'] .nb-app .nb-tabbar {
+  background: var(--glass-panel); backdrop-filter: blur(var(--glass-blur)) saturate(1.35); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+}
+:root[data-look='glass'] .nb-app .nb-rail { margin: 12px 0 12px 12px; padding: 14px 10px; border: 1px solid var(--glass-edge); border-radius: 28px; box-shadow: var(--card-shadow); }
+:root[data-look='glass'] .nb-rail--collapsed { width: 66px; }
+:root[data-look='glass'] .nb-rail .nb-nav-item, :root[data-look='glass'] .nb-rail-collapse { color: var(--text); border-radius: 999px; }
+:root[data-look='glass'] .nb-rail .nb-nav-item:hover { background: var(--glass-card); color: var(--text-strong); }
+:root[data-look='glass'] .nb-rail .nb-nav-item--active, :root[data-look='glass'] .nb-rail .nb-nav-item--active:hover,
+:root[data-look='glass'] .nb-tabbar .nb-nav-item--active { background: var(--glass-active); color: var(--text-strong); box-shadow: var(--card-shadow); }
+:root[data-look='glass'] .nb-nav-item--active .nb-svg-icon { color: var(--text-strong); }
+:root[data-look='glass'] .nb-rail--collapsed .nb-nav-item { width: 42px; height: 42px; margin: 0 auto; padding: 0; }
+:root[data-look='glass'] .nb-rail--collapsed .nb-nav-group-label { background: var(--glass-edge); }
+:root[data-look='glass'] .nb-app .nb-tabbar {
+  margin: 0 10px calc(8px + var(--safe-bottom)); padding: 4px 6px; border: 1px solid var(--glass-edge); border-radius: 24px; box-shadow: var(--card-shadow);
+}
+:root[data-look='glass'] .nb-tabbar .nb-nav-item { color: var(--text); border-radius: 18px; }
+/* Dans la fenêtre de verre : pas de second fond ni de second flou. */
+:root[data-look='glass'] .nb-app .nb-content, :root[data-look='glass'] .nb-app .nb-topbar {
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-look='glass'] .nb-app:not(.nb-app--mobile) .nb-pages {
+  margin: 12px 0 12px 12px; border: 1px solid var(--glass-edge); border-radius: 24px; overflow: hidden; box-shadow: var(--card-shadow);
+  background: var(--glass-panel); backdrop-filter: blur(var(--glass-blur)) saturate(1.35); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+}
+:root[data-look='glass'] .dash-widget:not(.dash-widget--bare):not(.dash-widget--tinted),
+:root[data-look='glass'] :is(.sh-card, .hl-card, .pp-card, .cam-tile, .nb-card, .nb-intro, .pr-list) {
+  background: var(--glass-card); border-color: var(--glass-edge); box-shadow: var(--card-shadow); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-look='glass'] :is(.sh-card, .hl-card, .pp-card, .nb-card, .nb-intro, .pr-list) { border-radius: 20px; }
+:root[data-look='glass'] .nb-btn { border-radius: 999px; padding-inline: 14px; background: var(--glass-card); border-color: var(--glass-edge); }
+:root[data-look='glass'] .nb-btn--primary { background: var(--text-strong); border-color: var(--text-strong); color: var(--bg-elevated); }
+:root[data-look='glass'] .nb-btn--primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg-elevated); }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look='glass'] .nb-content > * { animation: studio-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+}

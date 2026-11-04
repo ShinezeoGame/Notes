@@ -216,8 +216,8 @@ export function AppearancePanel({ doc, appearance, onPreview, onClose }: Props) 
                   onClick={() => change({ theme: t.id })}
                   aria-pressed={draft.theme === t.id}
                 >
-                  <span className="ap-theme-preview" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
-                    <span style={{ background: t.palette.look?.rail ?? t.palette.sidebar }} />
+                  <span className="ap-theme-preview" style={{ background: t.palette.look?.vars['glass-backdrop'] ?? t.palette.bg, borderColor: t.palette.border }}>
+                    <span style={{ background: t.palette.look?.vars['rail-bg'] ?? t.palette.look?.vars['glass-panel'] ?? t.palette.sidebar }} />
                     <span>
                       <i style={{ background: t.palette.strong }} />
                       <i style={{ background: t.palette.muted }} />

@@ -7,7 +7,7 @@ import type * as Y from 'yjs';
 import { styleSystemBars } from './native';
 import { t } from './i18n';
 
-export type ThemeId = 'dark' | 'black' | 'midnight' | 'forest' | 'light' | 'sepia' | 'lavender' | 'studio';
+export type ThemeId = 'dark' | 'black' | 'midnight' | 'forest' | 'light' | 'sepia' | 'lavender' | 'studio' | 'glass';
 
 type Palette = {
   base: 'dark' | 'light';
@@ -23,8 +23,12 @@ type Palette = {
   muted: string;
   faint: string;
   input: string;
-  /** Thème « Studio » : barre de navigation sombre qui flotte et cartes ombrées (règles :root[data-look='studio'] de styles.css). */
-  look?: { rail: string; railText: string; railHover: string; railActive: string; railActiveText: string; shadow: string };
+  /**
+   * Style propre au thème, au-delà des couleurs : règles :root[data-look='…'] de styles.css, et leurs variables CSS
+   * (noms sans « -- »). Studio : barre de navigation sombre qui flotte, cartes ombrées ; Verre : panneaux de verre dépoli
+   * sur un fond (celui du thème, ou le fond d'écran choisi).
+   */
+  look?: { id: 'studio' | 'glass'; vars: Record<string, string> };
 };
 
 export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
@@ -90,7 +94,39 @@ export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
     palette: {
       base: 'light', bg: '#eeedf3', sidebar: '#f6f5f9', elevated: '#ffffff', hover: '#f1eff7', active: '#e5e1f2', border: '#e8e5ef',
       borderStrong: '#d6d1e3', text: '#2e2b38', strong: '#15131b', muted: '#7c7789', faint: '#b8b3c5', input: '#ffffff',
-      look: { rail: '#141318', railText: '#9e99ab', railHover: '#25232c', railActive: '#d9d3fb', railActiveText: '#15131b', shadow: '0 10px 30px rgba(40, 30, 80, 0.07)' }, /* i18n-ignore */
+      look: {
+        id: 'studio',
+        vars: {
+          'rail-bg': '#141318',
+          'rail-text': '#9e99ab',
+          'rail-hover': '#25232c',
+          'rail-active': '#d9d3fb',
+          'rail-active-text': '#15131b',
+          'card-shadow': '0 10px 30px rgba(40, 30, 80, 0.07)', // i18n-ignore
+        },
+      },
+    },
+  },
+  {
+    id: 'glass',
+    label: t('Verre'),
+    palette: {
+      base: 'light', bg: '#e6ddd1', sidebar: '#eee7de', elevated: '#fbf8f4', hover: '#e6ded3', active: '#dcd2c5', border: '#d8cec1',
+      borderStrong: '#c4b8a9', text: '#2f2a25', strong: '#16130f', muted: '#6c6258', faint: '#a59a8d', input: '#fbf8f4',
+      look: {
+        id: 'glass',
+        vars: {
+          // Fond du thème quand aucun fond d'écran n'est choisi : lumière chaude d'un intérieur, flou.
+          'glass-backdrop':
+            'radial-gradient(circle at 15% 20%, #f6ead9 0%, transparent 42%), radial-gradient(circle at 82% 12%, #d4b48d 0%, transparent 38%), radial-gradient(circle at 72% 88%, #7d5e43 0%, transparent 52%), linear-gradient(160deg, #eadccb 0%, #bf9d78 55%, #6f5541 100%)', // i18n-ignore
+          'glass-panel': 'rgba(255, 252, 248, 0.24)', // i18n-ignore
+          'glass-card': 'rgba(255, 252, 248, 0.46)', // i18n-ignore
+          'glass-edge': 'rgba(255, 255, 255, 0.5)', // i18n-ignore
+          'glass-active': '#ffffff',
+          'glass-blur': '28px',
+          'card-shadow': '0 12px 36px rgba(60, 40, 20, 0.16)', // i18n-ignore
+        },
+      },
     },
   },
 ];
@@ -337,6 +373,7 @@ export function wallpaperCss(w: Wallpaper): string {
 }
 
 let currentBase: 'dark' | 'light' = 'dark';
+let lookKeys: string[] = [];
 let applied: Appearance | null = null;
 const appliedListeners = new Set<() => void>();
 
@@ -396,21 +433,12 @@ export function applyAppearance(a: Appearance) {
     '--widget-gap': `${a.gap}px`,
     '--ui-scale': String(a.textScale / 100),
   };
-  const look = p.look;
-  const lookVars: Record<string, string | undefined> = {
-    '--rail-bg': look?.rail,
-    '--rail-text': look?.railText,
-    '--rail-hover': look?.railHover,
-    '--rail-active': look?.railActive,
-    '--rail-active-text': look?.railActiveText,
-    '--card-shadow': look?.shadow,
-  };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-  for (const [k, v] of Object.entries(lookVars)) {
-    if (v) root.style.setProperty(k, v);
-    else root.style.removeProperty(k);
-  }
-  if (look) root.dataset.look = 'studio';
+  // Style du thème : variables du thème précédent retirées, celles du nouveau posées.
+  for (const k of lookKeys) root.style.removeProperty(k);
+  lookKeys = Object.keys(p.look?.vars ?? {}).map((k) => `--${k}`);
+  for (const [k, v] of Object.entries(p.look?.vars ?? {})) root.style.setProperty(`--${k}`, v);
+  if (p.look) root.dataset.look = p.look.id;
   else delete root.dataset.look;
   root.dataset.theme = p.base;
   root.style.colorScheme = p.base;

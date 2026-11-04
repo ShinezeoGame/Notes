@@ -521,6 +521,7 @@ const UI: Record<string, string> = {
   'Aurore': 'Dawn',
   'Corail': 'Coral',
   'Studio': 'Studio',
+  'Verre': 'Glass',
   'Lavande': 'Lavender',
   'Ciel': 'Sky',
   'Océan': 'Ocean',
