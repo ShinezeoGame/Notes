@@ -7,7 +7,7 @@ import type * as Y from 'yjs';
 import { styleSystemBars } from './native';
 import { t } from './i18n';
 
-export type ThemeId = 'dark' | 'black' | 'midnight' | 'forest' | 'light' | 'sepia' | 'lavender';
+export type ThemeId = 'dark' | 'black' | 'midnight' | 'forest' | 'light' | 'sepia' | 'lavender' | 'studio';
 
 type Palette = {
   base: 'dark' | 'light';
@@ -23,6 +23,8 @@ type Palette = {
   muted: string;
   faint: string;
   input: string;
+  /** Thème « Studio » : barre de navigation sombre qui flotte et cartes ombrées (règles :root[data-look='studio'] de styles.css). */
+  look?: { rail: string; railText: string; railHover: string; railActive: string; railActiveText: string; shadow: string };
 };
 
 export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
@@ -80,6 +82,15 @@ export const THEMES: { id: ThemeId; label: string; palette: Palette }[] = [
     palette: {
       base: 'light', bg: '#f7f5fb', sidebar: '#efebf7', elevated: '#ffffff', hover: '#e9e3f3', active: '#ded6ee', border: '#e2dbef',
       borderStrong: '#cdc2e3', text: '#342e45', strong: '#1c1728', muted: '#7b7290', faint: '#b2a9c6', input: '#ffffff',
+    },
+  },
+  {
+    id: 'studio',
+    label: t('Studio'),
+    palette: {
+      base: 'light', bg: '#eeedf3', sidebar: '#f6f5f9', elevated: '#ffffff', hover: '#f1eff7', active: '#e5e1f2', border: '#e8e5ef',
+      borderStrong: '#d6d1e3', text: '#2e2b38', strong: '#15131b', muted: '#7c7789', faint: '#b8b3c5', input: '#ffffff',
+      look: { rail: '#141318', railText: '#9e99ab', railHover: '#25232c', railActive: '#d9d3fb', railActiveText: '#15131b', shadow: '0 10px 30px rgba(40, 30, 80, 0.07)' }, /* i18n-ignore */
     },
   },
 ];
@@ -385,7 +396,22 @@ export function applyAppearance(a: Appearance) {
     '--widget-gap': `${a.gap}px`,
     '--ui-scale': String(a.textScale / 100),
   };
+  const look = p.look;
+  const lookVars: Record<string, string | undefined> = {
+    '--rail-bg': look?.rail,
+    '--rail-text': look?.railText,
+    '--rail-hover': look?.railHover,
+    '--rail-active': look?.railActive,
+    '--rail-active-text': look?.railActiveText,
+    '--card-shadow': look?.shadow,
+  };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(lookVars)) {
+    if (v) root.style.setProperty(k, v);
+    else root.style.removeProperty(k);
+  }
+  if (look) root.dataset.look = 'studio';
+  else delete root.dataset.look;
   root.dataset.theme = p.base;
   root.style.colorScheme = p.base;
   if (p.base !== currentBase) {

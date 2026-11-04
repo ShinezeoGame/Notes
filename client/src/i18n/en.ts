@@ -520,6 +520,7 @@ const UI: Record<string, string> = {
   // components/PageCover.tsx
   'Aurore': 'Dawn',
   'Corail': 'Coral',
+  'Studio': 'Studio',
   'Lavande': 'Lavender',
   'Ciel': 'Sky',
   'Océan': 'Ocean',

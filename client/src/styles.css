@@ -2100,3 +2100,43 @@ span.pr-row { cursor: default; }
   .md-detail-text { align-items: stretch; }
   .md-setup-row { flex-direction: column; }
 }
+
+/* ---------- Thème « Studio » ---------- */
+/* Barre de navigation sombre qui flotte (pastille claire sur la section ouverte), cartes blanches ombrées sans bordure,
+   boutons arrondis (le principal en noir), pages qui apparaissent en fondu. Couleurs : palette « studio » (lib/appearance.ts). */
+:root[data-look='studio'] .nb-rail {
+  margin: 12px 0 12px 12px; padding: 14px 10px; border: none; border-radius: 28px; background: var(--rail-bg);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-look='studio'] .nb-rail--collapsed { width: 66px; }
+:root[data-look='studio'] .nb-rail-name { color: var(--rail-active); }
+:root[data-look='studio'] .nb-rail .nb-nav-group-label { color: var(--rail-text); opacity: 0.7; }
+:root[data-look='studio'] .nb-rail--collapsed .nb-nav-group-label { background: var(--rail-hover); opacity: 1; }
+:root[data-look='studio'] .nb-rail .nb-nav-item, :root[data-look='studio'] .nb-rail-collapse { color: var(--rail-text); border-radius: 999px; }
+:root[data-look='studio'] .nb-rail .nb-nav-item:hover, :root[data-look='studio'] .nb-rail-collapse:hover { background: var(--rail-hover); color: var(--rail-active); }
+:root[data-look='studio'] .nb-rail .nb-nav-item--active,
+:root[data-look='studio'] .nb-rail .nb-nav-item--active:hover { background: var(--rail-active); color: var(--rail-active-text); }
+:root[data-look='studio'] .nb-rail .nb-nav-item--active .nb-svg-icon { color: var(--rail-active-text); }
+:root[data-look='studio'] .nb-rail .nb-nav-kbd { color: var(--rail-text); border-color: var(--rail-hover); }
+:root[data-look='studio'] .nb-rail--collapsed .nb-nav-item { width: 42px; height: 42px; margin: 0 auto; padding: 0; }
+:root[data-look='studio'] .nb-tabbar {
+  margin: 0 10px calc(8px + var(--safe-bottom)); padding: 4px 6px; border: none; border-radius: 24px; background: var(--rail-bg);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-look='studio'] .nb-tabbar .nb-nav-item { color: var(--rail-text); }
+:root[data-look='studio'] .nb-tabbar .nb-nav-item--active { color: var(--rail-active); }
+:root[data-look='studio'] .nb-tabbar .nb-nav-item--active .nb-svg-icon { color: var(--rail-active); }
+:root[data-look='studio'] .dash-widget:not(.dash-widget--bare):not(.dash-widget--tinted),
+:root[data-look='studio'] :is(.sh-card, .hl-card, .pp-card, .cam-tile, .nb-card, .nb-intro, .pr-list) {
+  border-color: transparent; box-shadow: var(--card-shadow);
+}
+:root[data-look='studio'] :is(.sh-card, .hl-card, .pp-card, .nb-card, .nb-intro, .pr-list) { border-radius: 20px; }
+:root[data-look='studio'] .nb-btn { border-radius: 999px; padding-inline: 14px; }
+:root[data-look='studio'] .nb-btn--primary { background: var(--text-strong); border-color: var(--text-strong); color: var(--bg-elevated); }
+:root[data-look='studio'] .nb-btn--primary:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: var(--bg-elevated); }
+@keyframes studio-in {
+  from { opacity: 0; filter: blur(10px); transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look='studio'] .nb-content > * { animation: studio-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+}

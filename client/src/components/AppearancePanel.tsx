@@ -217,7 +217,7 @@ export function AppearancePanel({ doc, appearance, onPreview, onClose }: Props) 
                   aria-pressed={draft.theme === t.id}
                 >
                   <span className="ap-theme-preview" style={{ background: t.palette.bg, borderColor: t.palette.border }}>
-                    <span style={{ background: t.palette.sidebar }} />
+                    <span style={{ background: t.palette.look?.rail ?? t.palette.sidebar }} />
                     <span>
                       <i style={{ background: t.palette.strong }} />
                       <i style={{ background: t.palette.muted }} />
