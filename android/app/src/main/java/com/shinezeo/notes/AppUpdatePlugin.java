@@ -41,8 +41,11 @@ import org.json.JSONObject;
 )
 public class AppUpdatePlugin extends Plugin {
 
-    /** Fonctions natives offertes au client web ; à augmenter à chaque ajout (MIN_NATIVE_API côté client). */
-    static final int NATIVE_API = 7;
+    /**
+     * Fonctions natives offertes au client web ; à augmenter à chaque ajout (MIN_NATIVE_API côté client), ou pour faire
+     * proposer cet APK (8 : widget « Allumer l'ordinateur » redessiné).
+     */
+    static final int NATIVE_API = 8;
 
     static final String NOTIFICATIONS = "notifications";
     private static final String BUNDLES_DIR = "bundles";
