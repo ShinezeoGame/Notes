@@ -36,6 +36,10 @@ final class WidgetApi {
         conn.setRequestProperty("x-ws-id", WidgetStore.wsId(context));
         conn.setRequestProperty("x-ws-key", WidgetStore.key(context));
         conn.setRequestProperty("Accept", "application/json");
+        // Connexion neuve à chaque appel : une connexion gardée d'un appel précédent, fermée entre-temps par le serveur
+        // (au bout de quelques secondes sans échange), ferait échouer l'appel suivant (« unexpected end of stream »),
+        // sans nouvel essai pour un envoi comme l'ordre d'extinction.
+        conn.setRequestProperty("Connection", "close");
         try {
             if (body != null) {
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
