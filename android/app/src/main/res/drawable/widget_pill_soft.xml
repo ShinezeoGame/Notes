@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bouton « Éteindre » du widget Allumer l'ordinateur (couleur des tuiles ; recolorée avec le thème d'Ostal). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_tile" />
+    <corners android:radius="16dp" />
+</shape>

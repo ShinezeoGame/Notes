@@ -641,8 +641,14 @@ try {
       if (JSON.stringify([pick(power['ci-pc']), pick(power['ci-pc2'])]) !== JSON.stringify([[true, true], [false, false]])) {
         throw new Error(`état des ordinateurs : ${JSON.stringify(power)}`);
       }
+      const shot = async (name) => {
+        const { images } = await widgets('check', { images: true });
+        for (const [k, b64] of Object.entries(images ?? {})) fs.writeFileSync(path.join(OUT, `widget-${name}-${k}.png`), Buffer.from(b64, 'base64'));
+      };
+      await shot('allume-eteint');
       const wake = (await widgets('check')).wake;
-      for (const text of ['PC du bureau', 'Allumé · toucher pour éteindre', 'Portable', 'Éteint · toucher pour allumer']) {
+      // État court, et ce que fait un appui (bouton « Éteindre » ou « Allumer » de chaque ordinateur).
+      for (const text of ['PC du bureau', 'Allumé', 'Éteindre', 'Portable', 'Éteint', 'Allumer']) {
         if (!wake.includes(text)) throw new Error(`widget : « ${text} » absent (${JSON.stringify(wake)})`);
       }
 
@@ -670,6 +676,7 @@ try {
       adb('shell', 'input', 'tap', String(confirm.x), String(confirm.y));
       await until('ordre reçu par l’ordinateur', async () => orders.some((o) => o.action === 'off' && o.mac === '02:00:5E:10:00:01'), 30_000, 1000);
       await until('« Extinction… » affiché', async () => (await widgets('check')).wake.includes('Extinction…'), 30_000, 2000);
+      await shot('extinction');
 
       // Portable déjà éteint : le serveur refuse (aucune application) et le widget le dit.
       const { status } = await widgets('act', { action: 'off', computer: 'ci-pc2' });

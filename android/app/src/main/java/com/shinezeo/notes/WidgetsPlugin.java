@@ -8,9 +8,12 @@ import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +26,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -260,7 +264,8 @@ public class WidgetsPlugin extends Plugin {
 
     /**
      * Contrôle de l'affichage : chaque widget construit puis affiché ici comme le ferait l'écran d'accueil (une vue
-     * interdite dans un widget, une ressource manquante échouent) ; renvoie les textes visibles de chacun.
+     * interdite dans un widget, une ressource manquante échouent) ; renvoie les textes visibles de chacun, et sur demande
+     * (images: true) des images du widget « Allumer l'ordinateur » (en ligne et agrandi en carré), pour les voir.
      */
     @PluginMethod
     public void check(PluginCall call) {
@@ -296,11 +301,36 @@ public class WidgetsPlugin extends Plugin {
                     previews.put(texts(new RemoteViews(ctx.getPackageName(), layout).apply(ctx, parent)));
                 }
                 ret.put("previews", previews);
+                if (call.getBoolean("images", false)) {
+                    JSObject images = new JSObject();
+                    images.put("wake", image(ctx, WidgetViews.wake(ctx, options).apply(ctx, parent), 320, 140));
+                    Bundle square = new Bundle();
+                    square.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 170);
+                    square.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 170);
+                    images.put("wakeBig", image(ctx, WidgetViews.wake(ctx, square).apply(ctx, parent), 170, 170));
+                    ret.put("images", images);
+                }
                 call.resolve(ret);
             } catch (Exception e) {
                 fail(call, e, "Widgets illisibles.");
             }
         });
+    }
+
+    /** Widget dessiné à une taille donnée (dp) sur un fond d'écran sombre : image PNG en base64. */
+    private static String image(Context ctx, View view, int widthDp, int heightDp) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int w = Math.round(widthDp * density);
+        int h = Math.round(heightDp * density);
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, w, h);
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(0xFF2B3A42);
+        view.draw(canvas);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
     private static JSArray texts(View view) {

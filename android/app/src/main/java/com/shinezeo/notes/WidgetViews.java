@@ -26,7 +26,12 @@ final class WidgetViews {
     private static final int MAX_TASKS = 12;
     private static final int MAX_COMPUTERS = 4;
     /** Hauteur d'un ordinateur (dp) dans le widget « Allumer l'ordinateur ». */
-    private static final int COMPUTER_HEIGHT = 48;
+    private static final int COMPUTER_HEIGHT = 60;
+    /** Widget « Allumer l'ordinateur » plus étroit : sans le bouton « Allumer » / « Éteindre » (place du nom). */
+    private static final int ACTION_MIN_WIDTH = 230;
+    /** Couleurs fixes du widget « Allumer l'ordinateur » : pastille « allumé » (vert), démarrage ou extinction (ambre). */
+    private static final int COLOR_ON = 0xFF22C55E;
+    private static final int COLOR_BUSY = 0xFFF2A848;
     /** État d'un ordinateur plus ancien : heure de la vérification affichée. */
     private static final long STALE_MS = 20 * 60_000L;
     /** Message (signal envoyé, refus…) affiché tant que l'état n'a pas été relu, au plus ce délai. */
@@ -245,9 +250,19 @@ final class WidgetViews {
             rv.setOnClickPendingIntent(R.id.wk_empty, open(context, "#/", 301));
             return rv;
         }
-        // Sans barre de titre : autant d'ordinateurs que la hauteur du widget en permet (au moins un).
+        // Couleurs : thème d'Ostal (ou choisies), sinon celles du téléphone (clair ou sombre).
+        int tile = theme != null ? theme.tile : context.getColor(R.color.widget_tile);
+        int text = theme != null ? theme.text : context.getColor(R.color.widget_text);
+        int muted = theme != null ? theme.muted : context.getColor(R.color.widget_muted);
+        int accent = theme != null ? theme.accent : context.getColor(R.color.widget_accent);
+        int onAccent = theme != null ? theme.onAccent : context.getColor(R.color.widget_on_accent);
+        // Sans barre de titre : autant d'ordinateurs que la hauteur du widget en permet (au moins un). Agrandi en carré
+        // (étroit et haut) : un grand bouton au centre, pour le premier ordinateur.
+        int width = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) : 0;
         int height = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) : 0;
-        int fit = height > 0 ? Math.max(1, (height - 12) / COMPUTER_HEIGHT) : MAX_COMPUTERS;
+        boolean big = width > 0 && width < 200 && height >= 100;
+        boolean withAction = width == 0 || width >= ACTION_MIN_WIDTH;
+        int fit = big ? 1 : height > 0 ? Math.max(1, (height - 12) / COMPUTER_HEIGHT) : MAX_COMPUTERS;
         for (int i = 0; i < computers.length() && i < Math.min(fit, MAX_COMPUTERS); i++) {
             JSONObject pc = computers.optJSONObject(i);
             if (pc == null) continue;
@@ -256,38 +271,65 @@ final class WidgetViews {
             if (name.isEmpty()) name = WidgetStore.tr(context, "Ordinateur", "Computer");
             JSONObject state = WidgetStore.power(context, id);
             String phase = state.optString("phase");
-            boolean online = state.has("online") && state.optBoolean("online") && phase.isEmpty();
-            RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_wake_row);
-            // Bouton plein : allumé, ou état inconnu (ordinateur réglé sans adresse IP) ; éteint ou en cours : discret.
-            boolean lit = online || (!state.has("online") && phase.isEmpty());
-            if (theme != null) {
-                WidgetTheme.background(row, R.id.wk_button, lit ? theme.accent : theme.tile);
-                WidgetTheme.icon(row, R.id.wk_button, lit ? theme.onAccent : phase.isEmpty() ? theme.muted : theme.accent);
-                row.setTextColor(R.id.wk_name, theme.text);
-                row.setTextColor(R.id.wk_status, theme.muted);
-            } else if (!lit) {
-                row.setInt(R.id.wk_button, "setBackgroundResource", R.drawable.widget_power_off_bg);
-                row.setImageViewResource(R.id.wk_button, R.drawable.ic_w_power);
+            boolean busy = !phase.isEmpty();
+            boolean known = state.has("online");
+            boolean online = known && state.optBoolean("online") && !busy;
+            boolean canOff = !state.has("canOff") || state.optBoolean("canOff");
+            String status = powerLine(context, state);
+            RemoteViews row = new RemoteViews(context.getPackageName(), big ? R.layout.widget_wake_big : R.layout.widget_wake_row);
+            // Bouton : vert et lumineux (allumé), couleur d'accent (état inconnu : ordinateur réglé sans adresse IP),
+            // discret (éteint) ; anneau qui tourne pendant le démarrage ou l'extinction.
+            if (online) {
+                row.setImageViewResource(R.id.wk_disc, R.drawable.widget_disc_on);
+                row.setViewVisibility(R.id.wk_glow, View.VISIBLE);
+                WidgetTheme.icon(row, R.id.wk_icon, 0xFFFFFFFF);
+            } else if (!known && !busy) {
+                WidgetTheme.icon(row, R.id.wk_disc, accent);
+                WidgetTheme.icon(row, R.id.wk_icon, onAccent);
+            } else {
+                WidgetTheme.icon(row, R.id.wk_disc, tile);
+                WidgetTheme.icon(row, R.id.wk_icon, busy ? COLOR_BUSY : text);
             }
+            row.setViewVisibility(R.id.wk_spin, busy ? View.VISIBLE : View.GONE);
+            // Pastille de l'état : verte (allumé), ambre (en cours), grise (éteint) ; aucune pour un message.
+            boolean plain = !busy && known && !state.optBoolean("other") && !status.equals(state.optString("msg"));
+            row.setViewVisibility(R.id.wk_dot, busy || plain ? View.VISIBLE : View.GONE);
+            WidgetTheme.icon(row, R.id.wk_dot, busy ? COLOR_BUSY : online ? COLOR_ON : muted);
             row.setTextViewText(R.id.wk_name, name);
-            row.setTextViewText(R.id.wk_status, powerLine(context, state));
+            row.setTextColor(R.id.wk_name, text);
+            row.setTextViewText(R.id.wk_status, status);
+            row.setTextColor(R.id.wk_status, muted);
+            // Ce que fait un appui : « Allumer » (bouton plein), « Éteindre » (bouton discret) ; rien pendant un changement.
+            String action = busy ? null : online ? (canOff ? WidgetStore.tr(context, "Éteindre", "Turn off") : null) : WidgetStore.tr(context, "Allumer", "Turn on");
+            if (action != null && withAction && !big) {
+                row.setViewVisibility(R.id.wk_action, View.VISIBLE);
+                row.setTextViewText(R.id.wk_action, action);
+                if (online) {
+                    row.setInt(R.id.wk_action, "setBackgroundResource", R.drawable.widget_pill_soft);
+                    if (theme != null) WidgetTheme.background(row, R.id.wk_action, tile);
+                    row.setTextColor(R.id.wk_action, text);
+                } else {
+                    if (theme != null) WidgetTheme.background(row, R.id.wk_action, accent);
+                    row.setTextColor(R.id.wk_action, onAccent);
+                }
+            }
             PendingIntent tap;
-            if (!phase.isEmpty()) {
+            if (busy) {
                 // Démarrage ou extinction en cours : état relu.
-                row.setContentDescription(R.id.wk_row, name + " : " + powerLine(context, state));
+                row.setContentDescription(R.id.wk_row, name + " : " + status);
                 Intent check = new Intent(context, WakeWidget.class)
                     .setAction(WakeWidget.ACTION_CHECK)
                     .setData(Uri.parse("ostal-widget://check/" + Uri.encode(id)));
                 tap = PendingIntent.getBroadcast(context, 0, check, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             } else if (online) {
-                row.setContentDescription(R.id.wk_row, WidgetStore.tr(context, "Éteindre ", "Turn off ") + name);
+                row.setContentDescription(R.id.wk_row, WidgetStore.tr(context, "Éteindre ", "Turn off ") + name + " : " + status);
                 Intent ask = new Intent(context, PowerActivity.class)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     .setData(Uri.parse("ostal-widget://off/" + Uri.encode(id)))
                     .putExtra(EXTRA_COMPUTER, id);
                 tap = PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             } else {
-                row.setContentDescription(R.id.wk_row, WidgetStore.tr(context, "Allumer ", "Turn on ") + name);
+                row.setContentDescription(R.id.wk_row, WidgetStore.tr(context, "Allumer ", "Turn on ") + name + " : " + status);
                 Intent wake = new Intent(context, WakeWidget.class)
                     .setAction(WakeWidget.ACTION_WAKE)
                     .setData(Uri.parse("ostal-widget://wake/" + Uri.encode(id)))
@@ -301,28 +343,25 @@ final class WidgetViews {
         return rv;
     }
 
-    /** État affiché sous le nom d'un ordinateur : démarrage, extinction, dernier message, allumé ou éteint. */
+    /**
+     * État affiché sous le nom d'un ordinateur, court (le bouton à côté dit ce que fait un appui) : démarrage, extinction,
+     * dernier message, allumé ou éteint.
+     */
     static String powerLine(Context context, JSONObject state) {
         long now = System.currentTimeMillis();
         String phase = state.optString("phase");
-        if ("booting".equals(phase)) {
-            return WidgetStore.tr(context, "Démarrage… (signal envoyé à ", "Starting… (signal sent at ") + time(context, state.optLong("since")) + ")";
-        }
+        if ("booting".equals(phase)) return WidgetStore.tr(context, "Démarrage…", "Starting…");
         if ("stopping".equals(phase)) return WidgetStore.tr(context, "Extinction…", "Turning off…");
         String msg = state.optString("msg");
         long msgAt = state.optLong("msgAt");
         boolean freshMsg = !msg.isEmpty() && now - msgAt < MESSAGE_MS;
         long checked = state.optLong("checked");
         if (freshMsg && msgAt >= checked) return msg;
-        if (!state.has("online")) return freshMsg ? msg : WidgetStore.tr(context, "Toucher pour allumer", "Tap to turn on");
+        if (!state.has("online")) return freshMsg ? msg : WidgetStore.tr(context, "Prêt à allumer", "Ready to turn on");
         if (state.optBoolean("other")) return WidgetStore.tr(context, "Adresse IP prise par un autre appareil", "IP address taken by another device");
-        boolean online = state.optBoolean("online");
-        String word = online ? WidgetStore.tr(context, "Allumé", "On") : WidgetStore.tr(context, "Éteint", "Off");
+        String word = state.optBoolean("online") ? WidgetStore.tr(context, "Allumé", "On") : WidgetStore.tr(context, "Éteint", "Off");
         if (now - checked > STALE_MS) return word + WidgetStore.tr(context, " · vérifié à ", " · checked at ") + time(context, checked);
-        if (!online) return word + WidgetStore.tr(context, " · toucher pour allumer", " · tap to turn on");
-        // Allumé, extinction impossible d'ici (Ostal pour Windows n'y attend pas d'ordres) : appui = explication.
-        if (state.has("canOff") && !state.optBoolean("canOff")) return word;
-        return word + WidgetStore.tr(context, " · toucher pour éteindre", " · tap to turn off");
+        return word;
     }
 
     private static String time(Context context, long at) {

@@ -20,7 +20,8 @@
     <string name="widget_preview_task2">Call the plumber</string>
     <string name="widget_preview_task3">Water the plants</string>
     <string name="widget_preview_computer">Office PC</string>
-    <string name="widget_preview_wake">On · tap to turn off</string>
+    <string name="widget_preview_wake">On</string>
+    <string name="widget_preview_turn_off">Turn off</string>
     <string name="widget_seerr_label">Movies &amp; shows</string>
     <string name="widget_seerr_desc">Search for a movie or a show and request it from Seerr.</string>
     <string name="widget_seerr_hint">Request a movie or a show</string>
