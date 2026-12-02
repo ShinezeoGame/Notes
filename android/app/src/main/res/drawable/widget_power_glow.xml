@@ -3,7 +3,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <gradient
         android:type="radial"
-        android:gradientRadius="50%p"
+        android:gradientRadius="50%"
         android:startColor="@color/widget_glow"
         android:centerColor="@color/widget_glow_soft"
         android:endColor="@android:color/transparent" />

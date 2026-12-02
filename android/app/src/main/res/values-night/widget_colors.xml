@@ -12,7 +12,7 @@
     <!-- Widget Allumer l'ordinateur : allumé (vert, halo), démarrage ou extinction en cours (ambre). -->
     <color name="widget_on">#FF16A34A</color>
     <color name="widget_on_light">#FF3ADB82</color>
-    <color name="widget_glow">#7022C55E</color>
-    <color name="widget_glow_soft">#2A22C55E</color>
+    <color name="widget_glow">#9922C55E</color>
+    <color name="widget_glow_soft">#4422C55E</color>
     <color name="widget_busy">#FFF2A848</color>
 </resources>
