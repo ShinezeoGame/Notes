@@ -3,6 +3,9 @@
 // requête longue, avec les adresses MAC de ses cartes réseau ; le téléphone ou l'accueil en envoie un, transmis aussitôt.
 // Rien n'est enregistré : un ordinateur est « joignable » tant que son application est revenue chercher ses ordres
 // récemment.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR } from './store.js';
 import { parseMac } from './wol.js';
 
 /** Ordinateur joignable : son application est revenue dans ce délai. */
@@ -11,6 +14,10 @@ const SEEN_TTL = 75_000;
 const WAIT_MS = 25_000;
 /** Ordre non retiré dans ce délai : oublié (l'ordinateur s'est éteint autrement entre-temps). */
 const ORDER_TTL = 60_000;
+/** Application revenue dans ce délai : ordinateur allumé (requête longue en cours, ou la suivante arrive). */
+const LIVE_MS = 40_000;
+/** Application revenue au-delà de ce délai après un ordre d'extinction : l'ordinateur a été rallumé (ou l'arrêt annulé). */
+const BACK_MS = 90_000;
 
 /** `${espace}|${mac}` → { name, seen, waiters: Set<fonction>, order: { id, action, at } | null } */
 const agents = new Map();
@@ -100,6 +107,8 @@ export function requestOff(wsId, macRaw) {
     throw fail(409, 'Cet ordinateur ne peut pas être éteint à distance : ouvrez-y Ostal pour Windows, avec l’option « Pouvoir éteindre cet ordinateur depuis Ostal ».');
   }
   a.order = { id: `off-${Date.now().toString(36)}-${++seq}`, action: 'off', at: Date.now() };
+  memo().off.set(mac, a.order.at);
+  saveMemo();
   for (const waiter of [...a.waiters]) {
     const order = a.order;
     a.order = null;
@@ -107,4 +116,60 @@ export function requestOff(wsId, macRaw) {
     break;
   }
   return { ok: true, name: a.name };
+}
+
+// ---------- Allumé, ou seulement sa carte réseau ? ----------
+// En veille, ou éteint avec le démarrage rapide de Windows, beaucoup de cartes réseau répondent encore à l'ARP à la place
+// de l'ordinateur (« ARP offload ») : il paraît allumé. Quand seule sa carte réseau répond (pas le ping), un ordinateur
+// est donc éteint s'il a déjà répondu au ping, ou si Ostal l'a éteint depuis son dernier réveil. Allumé, à coup sûr,
+// quand son application Ostal attend des ordres.
+
+const MEMO_FILE = path.join(DATA_DIR, 'power.json');
+/** { pingers: adresses MAC des ordinateurs qui ont déjà répondu au ping, off: adresse MAC → heure de l'ordre d'extinction } */
+let saved = null;
+
+function memo() {
+  if (!saved) {
+    try {
+      const data = JSON.parse(fs.readFileSync(MEMO_FILE, 'utf8'));
+      saved = { pingers: new Set(data.pingers ?? []), off: new Map(Object.entries(data.off ?? {})) };
+    } catch {
+      saved = { pingers: new Set(), off: new Map() };
+    }
+  }
+  return saved;
+}
+
+function saveMemo() {
+  try {
+    const tmp = `${MEMO_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ pingers: [...saved.pingers], off: Object.fromEntries(saved.off) }));
+    fs.renameSync(tmp, MEMO_FILE);
+  } catch (err) {
+    console.warn('[power] état des ordinateurs non enregistré :', err.message);
+  }
+}
+
+/** Signal de réveil envoyé : l'extinction par Ostal ne compte plus. */
+export function noteWake(macRaw) {
+  const mac = parseMac(String(macRaw ?? ''));
+  if (mac && memo().off.delete(mac)) saveMemo();
+}
+
+/** État vérifié sur le réseau (probe de wol.js) pour l'ordinateur de cette adresse MAC, corrigé (voir plus haut). */
+export function powerStatus(wsId, macRaw, status) {
+  const mac = parseMac(String(macRaw ?? ''));
+  if (!mac || !status) return status;
+  const m = memo();
+  if (status.ping && status.online && (!m.pingers.has(mac) || m.off.has(mac))) {
+    m.pingers.add(mac);
+    m.off.delete(mac);
+    saveMemo();
+  }
+  const a = agents.get(key(wsId, mac));
+  if (a && (a.waiters.size || Date.now() - a.seen < LIVE_MS)) return { ...status, online: true, otherDevice: undefined, method: 'agent' };
+  const offAt = m.off.get(mac);
+  const turnedOff = Boolean(offAt) && !(a && a.seen > offAt + BACK_MS);
+  if (status.online && status.ping === false && (m.pingers.has(mac) || turnedOff)) return { ...status, online: false, asleep: true };
+  return status;
 }

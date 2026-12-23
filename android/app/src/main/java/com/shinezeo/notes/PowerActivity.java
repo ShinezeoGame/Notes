@@ -7,6 +7,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
+import android.widget.Toast;
 import org.json.JSONObject;
 
 /**
@@ -62,7 +63,30 @@ public class PowerActivity extends Activity {
                 .setPositiveButton(WidgetStore.tr(this, "Éteindre", "Turn off"), (d, which) -> submit(id))
                 .setNegativeButton(WidgetStore.tr(this, "Annuler", "Cancel"), null);
         }
-        dialog.show();
+        AlertDialog shown = dialog.show();
+        if (state.optBoolean("online") && System.currentTimeMillis() - state.optLong("checked") > 60_000L) recheck(id, name, shown);
+    }
+
+    /** « Allumé » vieux d'une minute ou plus : relu ; ordinateur éteint entre-temps → fenêtre fermée, widget à jour. */
+    private void recheck(String id, String name, AlertDialog shown) {
+        Context app = getApplicationContext();
+        new Thread(
+            () -> {
+                try {
+                    WidgetActions.checkPower(app);
+                } catch (Exception e) {
+                    Log.w(TAG, "État de l'ordinateur non relu", e);
+                }
+                JSONObject now = WidgetStore.power(app, id);
+                if (!now.has("online") || now.optBoolean("online")) return;
+                runOnUiThread(() -> {
+                    if (sent || isFinishing()) return;
+                    Toast.makeText(app, WidgetStore.tr(app, name + " est déjà éteint", name + " is already off"), Toast.LENGTH_SHORT).show();
+                    shown.dismiss();
+                });
+            },
+            "notes-widget-recheck"
+        ).start();
     }
 
     private void submit(String id) {

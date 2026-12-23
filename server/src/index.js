@@ -59,7 +59,7 @@ import { createAppUpdates } from './appUpdates.js';
 import { checkFrame } from './frames.js';
 import { claimPairing, startPairing } from './pairing.js';
 import { lanAction } from './wol.js';
-import { agentsOnline, requestOff, waitOrder } from './power.js';
+import { agentsOnline, noteWake, powerStatus, requestOff, waitOrder } from './power.js';
 import { mailFor, mailSettings, removeMail, saveMail } from './mail.js';
 import {
   BackupError,
@@ -813,13 +813,16 @@ const asText = (v) => (typeof v === 'string' ? v.slice(0, 260) : undefined);
 app.post('/api/wol/wake', requireOwner, requireHost, async (req, res) => {
   const { mac, host, broadcast } = req.body || {};
   const data = await lanRoute(res, 'wake', { mac: asText(mac), host: asText(host), broadcast: asText(broadcast) });
-  if (data) res.json(data);
+  if (!data) return;
+  noteWake(asText(mac));
+  res.json(data);
 });
 
 app.get('/api/wol/status', requireOwner, requireHost, async (req, res) => {
   const { host, port, mac } = req.query;
   const data = await lanRoute(res, 'status', { host: asText(host), port: Number(port) || undefined, mac: asText(mac) });
-  if (data) res.json(data);
+  // Corrigé par ce que sait power.js : carte réseau qui répond seule, application Ostal pour Windows.
+  if (data) res.json(powerStatus(req.wsId, asText(mac), data));
 });
 
 app.post('/api/wol/scan', requireOwner, requireHost, async (req, res) => {

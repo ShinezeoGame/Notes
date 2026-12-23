@@ -201,10 +201,12 @@ async function arping(ip, iface) {
   return null;
 }
 
-async function ping(ip) {
+/** Vrai si l'une des `count` demandes (une par seconde) a une réponse. */
+async function ping(ip, count = 1) {
   const win = process.platform === 'win32';
-  const args = win ? ['-n', '1', '-w', '1000', ip] : process.platform === 'darwin' ? ['-c', '1', '-t', '1', ip] : ['-c', '1', '-W', '1', ip];
-  const r = await run('ping', args, 3000);
+  const n = String(count);
+  const args = win ? ['-n', n, '-w', '1000', ip] : process.platform === 'darwin' ? ['-c', n, '-t', n, ip] : ['-c', n, '-W', '1', ip];
+  const r = await run('ping', args, 2000 + 1000 * count);
   // Windows répond 0 même pour « Impossible de joindre l'hôte » : seule une vraie réponse porte « TTL= ».
   return r.code === 0 && (!win || /ttl=/i.test(r.stdout));
 }
@@ -253,6 +255,10 @@ export async function probe({ host, port, mac } = {}) {
   if (nets.some((n) => n.address === ip)) return { online: true, ip, mac: null, method: 'self' };
   const local = nets.find((n) => inNetwork(ip, n));
   let result = local && process.platform === 'linux' ? await arping(ip, local.iface) : null;
+  // En veille, ou éteinte avec le démarrage rapide de Windows, la carte réseau répond souvent encore à l'ARP à la place de
+  // l'ordinateur (« ARP offload ») ; le ping n'a de réponse que de l'ordinateur lui-même, et ne le réveille pas (pas de
+  // demande TCP ici : elle peut le réveiller). power.js s'en sert (powerStatus).
+  if (result?.up) result.ping = await ping(ip, 2);
   if (!result) {
     const ports = [...new Set([validPort(port), ...PROBE_PORTS].filter(Boolean))];
     const up = await anyTrue([ping(ip), ...ports.map((p) => tcpCheck(ip, p))]);
@@ -260,7 +266,14 @@ export async function probe({ host, port, mac } = {}) {
   }
   // Adresse IP donnée par la box à un autre appareil : ce n'est pas l'ordinateur réglé.
   const other = Boolean(result.up && wanted && result.mac && result.mac !== wanted);
-  return { online: result.up && !other, ip, mac: result.mac, method: result.method, ...(other ? { otherDevice: true } : {}) };
+  return {
+    online: result.up && !other,
+    ip,
+    mac: result.mac,
+    method: result.method,
+    ...(result.ping === undefined ? {} : { ping: result.ping }),
+    ...(other ? { otherDevice: true } : {}),
+  };
 }
 
 // ---------- Réveil ----------

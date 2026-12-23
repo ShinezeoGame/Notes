@@ -44,6 +44,12 @@ public class WakeWidget extends AppWidgetProvider {
     }
 
     @Override
+    public void onDisabled(Context context) {
+        // Dernier widget retiré : plus de relecture toutes les 15 minutes.
+        WakeStatusJob.schedulePeriodic(context.getApplicationContext(), false);
+    }
+
+    @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
         WidgetViews.updateWake(context);
     }

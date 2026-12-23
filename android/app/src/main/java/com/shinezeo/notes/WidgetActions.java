@@ -40,8 +40,10 @@ final class WidgetActions {
             WidgetViews.updateTasks(context);
             WidgetViews.updateWake(context);
         }
-        // Widget « Allumer l'ordinateur » posé : ordinateurs allumés ou éteints.
-        if (WidgetViews.placed(context, WakeWidget.class).length > 0 && checkPower(context)) WakeStatusJob.start(context);
+        // Widget « Allumer l'ordinateur » posé : ordinateurs allumés ou éteints, maintenant puis toutes les 15 minutes.
+        boolean wake = WidgetViews.placed(context, WakeWidget.class).length > 0;
+        WakeStatusJob.schedulePeriodic(context, wake);
+        if (wake && checkPower(context)) WakeStatusJob.start(context);
         return ok;
     }
 
